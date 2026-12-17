@@ -11,7 +11,7 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export class Cat {
   constructor(key, opts = {}) {
     const spec = CATS[key];
-    this.key = key; this.spec = spec;
+    this.key = key; this.spec = spec; this.name = spec.name;
     this.palette = Object.assign({}, spec.palette, opts.palette);
     const variant = spec.stripes ? 'stripes' : (spec.fluffy ? 'fluffy' : 'plain');
     const J = getManifest().cats[variant].joints;

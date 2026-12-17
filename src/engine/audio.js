@@ -37,6 +37,7 @@ export class Audio {
     return b;
   }
   setMuted(m) { this.muted = m; this._applyMute(); }
+  setMusicVolume(v) { this.musicVol = v * 0.7; if (this.music) this.music.gain.setTargetAtTime(this.musicVol, this.ctx.currentTime, 0.1); }
   setSdkMuted(m) { this.sdkMuted = m; this._applyMute(); }
   setAdPlaying(p) { this.adPlaying = p; this._applyMute(); }
   _applyMute() {

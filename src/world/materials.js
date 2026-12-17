@@ -1,5 +1,35 @@
 import * as THREE from 'three';
-import { getTex } from '../engine/textures.js';
+import { getTex, leafTex } from '../engine/textures.js';
+
+// foliage: triplanar leaf-cluster bump + colour breakup in world space (works on any geometry, merges fine)
+function foliage(color, rough = 0.9, scale = 0.55, bump = 1.0) {
+  const m = new THREE.MeshStandardMaterial({ color, roughness: rough });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.leafMap = { value: leafTex() };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFWPos; varying vec3 vFWN;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vFWN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform sampler2D leafMap; varying vec3 vFWPos; varying vec3 vFWN;
+      float leafH(){ vec3 w = pow(abs(normalize(vFWN)), vec3(4.0)); w /= (w.x + w.y + w.z);
+        vec3 p = vFWPos * ${(1 / scale).toFixed(3)};
+        return texture2D(leafMap, p.zy).r * w.x + texture2D(leafMap, p.xz + 0.37).r * w.y + texture2D(leafMap, p.xy + 0.71).r * w.z; }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      float lh = leafH();
+      diffuseColor.rgb *= mix(0.74, 1.14, lh);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.08, 1.12, 0.82), smoothstep(0.6, 1.0, lh));`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      {
+        float fade = clamp(1.0 - length(vViewPosition) / 40.0, 0.0, 1.0) * ${bump.toFixed(2)};
+        vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+        float dhx = dFdx(lh) * 0.9 * fade, dhy = dFdy(lh) * 0.9 * fade;
+        vec3 R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1) * faceDirection;
+        vec3 grad = sign(det) * (dhx * R1 + dhy * R2);
+        normal = normalize(abs(det) * normal - grad);
+      }`);
+  };
+  m.customProgramCacheKey = () => 'foliage' + scale + bump;
+  return m;
+}
 
 const cache = new Map();
 export function mat(name, o = {}) {
@@ -16,6 +46,7 @@ export function mat(name, o = {}) {
     case 'darksteel': m = S({ color: '#4a4f58', roughness: 0.45, metalness: 0.8 }); break;
     case 'white': m = S({ color: '#f4f1ea', roughness: 0.55 }); break;
     case 'offwhite': m = S({ color: '#ebe4d6', roughness: 0.65 }); break;
+    case 'mint': m = S({ color: '#8fd1bd', roughness: 0.5 }); break;
     case 'cream': m = S({ color: '#efe2c8', roughness: 0.7 }); break;
     case 'black': m = S({ color: '#1c1c22', roughness: 0.5 }); break;
     case 'gloss': m = S({ color: o.color || '#16161a', roughness: 0.12, metalness: 0.1 }); break;
@@ -31,8 +62,8 @@ export function mat(name, o = {}) {
     case 'bulb': m = new THREE.MeshBasicMaterial({ color: o.color || '#fff3d0' }); break;
     case 'emissive': m = S({ color: '#000', emissive: o.color || '#ffe9b0', emissiveIntensity: o.i ?? 2.5 }); break;
     case 'screen': m = S({ color: '#000', emissive: o.color || '#5fd0ff', emissiveIntensity: 1.2, roughness: 0.2 }); break;
-    case 'hedge': m = S({ color: '#3f7d3a', roughness: 0.95 }); break;
-    case 'leaf': m = S({ color: o.color || '#4f9a45', roughness: 0.85 }); break;
+    case 'hedge': m = foliage(o.color || '#4a8a3c', 0.95, 2.2); break;
+    case 'leaf': m = foliage(o.color || '#4f9a45', 0.85, 2.0); break;
     case 'bark': m = S({ color: '#6b4a32', roughness: 0.95 }); break;
     case 'water': m = new THREE.MeshPhysicalMaterial({ color: o.color || '#3fb7d6', roughness: 0.05, metalness: 0, transmission: 0, transparent: true, opacity: 0.82, envMapIntensity: 1.6 }); break;
     case 'tex': {

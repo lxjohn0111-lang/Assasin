@@ -225,3 +225,21 @@ export function waterNormal() {
   g.putImageData(img, 0, 0);
   const t = tex(c, [1, 1], false); cache.set('waternormal', t); return t;
 }
+
+// leaf-cluster height/brightness map (R) for triplanar foliage shading
+export function leafTex() {
+  if (cache.has('leafh')) return cache.get('leafh');
+  const S = 256; const [c, g] = canvas(S, S); const r = rng(77);
+  g.fillStyle = 'rgb(70,70,70)'; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 700; i++) {
+    const x = r() * S, y = r() * S, a = r() * Math.PI, l = 9 + r() * 10, w = l * (0.45 + r() * 0.2);
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+      const cx = x + ox, cy = y + oy; if (cx < -l || cx > S + l || cy < -l || cy > S + l) continue;
+      g.save(); g.translate(cx, cy); g.rotate(a);
+      const gr = g.createRadialGradient(-l * 0.25, -w * 0.25, 1, 0, 0, l);
+      const b = 150 + r() * 105; gr.addColorStop(0, `rgb(${b},${b},${b})`); gr.addColorStop(1, 'rgb(40,40,40)');
+      g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, l, w, 0, 0, Math.PI * 2); g.fill(); g.restore();
+    }
+  }
+  const t = tex(c, [1, 1], false); cache.set('leafh', t); return t;
+}

@@ -65,7 +65,7 @@ export class Renderer {
     c.addPass(rp);
     const vp = new RenderPass(vmScene, vmCamera); vp.clear = false; vp.clearDepth = true;
     c.addPass(vp);
-    const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.55, 0.9);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.25, 0.35, 2.2);
     c.addPass(bloom);
     c.addPass(new OutputPass());
     const grade = new ShaderPass(GradeShader);
