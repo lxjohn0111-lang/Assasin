@@ -515,11 +515,11 @@ export default {
       speedrun: 480,
       accidents: ACC,
       opportunities: [
-        { id: 'ice', name: 'On Thin Ice', steps: [{ text: 'Find a wrench (groundskeeper shed)' }, { text: 'Crank the pond bubbler (pump house)' }, { text: 'Wait for her triple axel' }] },
-        { id: 'snowball', name: 'A Snowball\'s Chance', steps: [{ text: 'Climb the sledding ridge' }, { text: 'Push the giant snowman during her portrait' }] },
-        { id: 'fondue', name: 'Fondon\'t', steps: [{ text: 'Find the rat poison' }, { text: 'Sneak into the kitchen (staff outfit)' }, { text: 'Poison the 400-year-old cheese' }] },
-        { id: 'hottub', name: 'Jacuzzi Jetpack', steps: [{ text: 'Find a screwdriver' }, { text: 'Remove the jet safety cover' }, { text: 'Crank the jets while she soaks' }] },
-        { id: 'lift', name: 'Express to Nowhere', steps: [{ text: 'Get a ski instructor outfit' }, { text: 'Sneak into the lift booth' }, { text: 'Set her chair to LUDICROUS speed' }] },
+        { id: 'ice', name: 'On Thin Ice', steps: [{ at: 'item:wrench', text: 'Find a wrench (groundskeeper shed)' }, { at: [-37.1, 1.1, -6.5], text: 'Crank the pond bubbler (pump house)' }, { at: 'target', text: 'Wait for her triple axel' }] },
+        { id: 'snowball', name: 'A Snowball\'s Chance', steps: [{ at: [-6, RIDGE + 1, -27], text: 'Climb the sledding ridge' }, { at: [-6, RIDGE + 1, -27], text: 'Push the giant snowman during her portrait' }] },
+        { id: 'fondue', name: 'Fondon\'t', steps: [{ at: 'item:poison', text: 'Find the rat poison' }, { at: [6, 1, -9.5], text: 'Sneak into the kitchen (staff outfit)' }, { at: [6.4, 1.2, -9.4], text: 'Poison the 400-year-old cheese' }] },
+        { id: 'hottub', name: 'Jacuzzi Jetpack', steps: [{ at: 'item:screwdriver', text: 'Find a screwdriver' }, { at: [23, 1.15, -9.2], text: 'Remove the jet safety cover' }, { at: [23, 1.15, -9.2], text: 'Crank the jets while she soaks' }] },
+        { id: 'lift', name: 'Express to Nowhere', steps: [{ at: 'outfit:skier', text: 'Get a ski instructor outfit' }, { at: [-33, 1, -28.5], text: 'Sneak into the lift booth' }, { at: [-34.2, 1.3, -28.2], text: 'Set her chair to LUDICROUS speed' }] },
       ],
       challenges: [
         { id: 'hottub', name: 'Jacuzzi Jetpack', desc: 'Launch her out of the hot tub' },

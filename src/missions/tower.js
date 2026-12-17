@@ -404,10 +404,10 @@ export default {
       speedrun: 480,
       accidents: ACC,
       opportunities: [
-        { id: 'rocket', name: 'One Giant Leap', steps: [{ text: 'Get a technician outfit' }, { text: 'Sneak into Mission Control' }, { text: 'Flip REHEARSAL to LAUNCH' }] },
-        { id: 'helium', name: 'Full of Hot Air', steps: [{ text: 'Swipe a helium tank (balloon cart)' }, { text: 'Swap it into his space suit' }, { text: 'Wait for his helmet test' }] },
-        { id: 'spin', name: 'Spin Cycle', steps: [{ text: 'Find a wrench' }, { text: 'Remove the Spin-o-Tron G-limiter' }, { text: 'Wait for his training spin' }] },
-        { id: 'food', name: 'Freeze-Dried Fiasco', steps: [{ text: 'Find the rat poison' }, { text: 'Get into the catering tent (waiter)' }, { text: 'Poison the moon lasagna' }] },
+        { id: 'rocket', name: 'One Giant Leap', steps: [{ at: 'outfit:tech', text: 'Get a technician outfit' }, { at: [9, 1, 10], text: 'Sneak into Mission Control' }, { at: [6.2, 1.3, 8.3], text: 'Flip REHEARSAL to LAUNCH' }] },
+        { id: 'helium', name: 'Full of Hot Air', steps: [{ at: [10.5, 1.2, 18.0], text: 'Swipe a helium tank (balloon cart)' }, { at: [12.2, 1.2, 3.6], text: 'Swap it into his space suit' }, { at: 'target', text: 'Wait for his helmet test' }] },
+        { id: 'spin', name: 'Spin Cycle', steps: [{ at: 'item:wrench', text: 'Find a wrench' }, { at: [-27.3, 1.1, -4.0], text: 'Remove the Spin-o-Tron G-limiter' }, { at: 'target', text: 'Wait for his training spin' }] },
+        { id: 'food', name: 'Freeze-Dried Fiasco', steps: [{ at: 'item:poison', text: 'Find the rat poison' }, { at: [-23, 1, 10.5], text: 'Get into the catering tent (waiter)' }, { at: [-22.9, 1.2, 7.2], text: 'Poison the moon lasagna' }] },
       ],
       challenges: [
         { id: 'rocket', name: 'One Giant Leap', desc: 'Launch him to the moon. Early.' },

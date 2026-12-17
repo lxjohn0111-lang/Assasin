@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ITEMS } from '../game/items.js';
 
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _c = new THREE.Vector3();
 const el = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
 
 export class HUD {
@@ -27,6 +27,9 @@ export class HUD {
     this.hintEl = el('div', 'hint', this.root);
     this.scopeEl = el('div', 'scope', this.root);
     this.flashEl = el('div', 'flashfx', this.root);
+    this.wp = el('div', 'waypoint', this.root, '<div class="wp-arrow"></div><div class="wp-pin"><span></span></div><div class="wp-d"></div>');
+    this.wpArrow = this.wp.querySelector('.wp-arrow'); this.wpIcon = this.wp.querySelector('.wp-pin span'); this.wpDist = this.wp.querySelector('.wp-d');
+    this.clues = new Map();
     this.meters = new Map();
     this.bubbles = new Map();
     this.markers = [];
@@ -39,6 +42,7 @@ export class HUD {
     for (const m of this.meters.values()) m.el.remove(); this.meters.clear();
     for (const b of this.bubbles.values()) b.el.remove(); this.bubbles.clear();
     for (const m of this.markers) m.el.remove(); this.markers = [];
+    for (const c of this.clues.values()) c.remove(); this.clues.clear(); this.wp.className = 'waypoint';
     this.subs.innerHTML = ''; this.toasts.innerHTML = ''; this.stampEl.className = 'stamp'; this.cardEl.className = 'card'; this.hintEl.className = 'hint';
   }
 
@@ -55,8 +59,15 @@ export class HUD {
     this.invLabel.textContent = d ? d.name : '';
     this.invLabel.classList.remove('pop'); void this.invLabel.offsetWidth; this.invLabel.classList.add('pop');
   }
-  objective(title, lines) {
-    this.obj.innerHTML = `<div class="ot">${title}</div>` + (lines || []).map(l => `<div class="ol ${l.done ? 'done' : ''} ${l.sub ? 'sub' : ''}">${l.done ? '✔' : (l.sub ? '·' : '▸')} ${l.text}</div>`).join('');
+  objective(d) {
+    let h = `<div class="ot">${d.title}</div>`;
+    if (d.next && d.next.go) h += `<div class="onext go">${d.next.icon} ${d.next.text}</div>`;
+    else {
+      if (d.target) h += `<div class="otg">🎯 ${d.target}</div>`;
+      if (d.next) h += `<div class="oopp"><span class="dots">${d.dots.map(x => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span>${d.opp}</div><div class="onext">▸ ${d.next.text}</div>`;
+      else if (d.idle) h += `<div class="oidle">👂 Listen in for ideas · hold <span class="k">${this.g.mobile ? '👁' : 'R'}</span> to snoop</div>`;
+    }
+    if (h !== this._objH) { this._objH = h; this.obj.innerHTML = h; this.obj.classList.remove('pop'); void this.obj.offsetWidth; this.obj.classList.add('pop'); }
   }
   setStatus(disguise, security, extra = '') {
     const pips = [0, 1, 2].map(i => `<span class="pip ${i < security ? 'on' : ''}"></span>`).join('');
@@ -124,7 +135,7 @@ export class HUD {
     if (it && !g.paused) {
       const can = p.canDo(it);
       const label = typeof it.label === 'function' ? it.label(p) : it.label;
-      const needTxt = !can && it.need ? ' <i>(needs ' + it.need.map(k => ITEMS[k].name).join(' / ') + ')</i>' : '';
+      const needTxt = !can && it.need ? ' <i>needs ' + it.need.map(k => ITEMS[k].icon).join(' / ') + '</i>' : '';
       const txt = label + needTxt;
       if (this._lastP !== txt) { this.promptText.innerHTML = txt; this._lastP = txt; }
       this.prompt.className = 'prompt show' + (can ? '' : ' dim') + (it.illegal ? ' illegal' : '') + (it.time ? ' hold' : '');
@@ -154,6 +165,8 @@ export class HUD {
       m.el.style.display = vis ? '' : 'none';
       if (vis) m.el.style.transform = `translate(${sp.x}px,${sp.y}px) translate(-50%,-50%)`;
     }
+    this._clues(sp);
+    this._waypoint();
     if (this.tag) {
       const n = this.tag.npc;
       const d = g.camera.position.distanceTo(n.pos);
@@ -161,5 +174,46 @@ export class HUD {
       this.tag.el.style.display = vis ? '' : 'none';
       if (vis) this.tag.el.style.transform = `translate(${sp.x}px,${sp.y}px) translate(-50%,-100%) scale(${Math.max(0.55, Math.min(1, 9 / d))})`;
     }
+  }
+
+  // 👂 badge over anyone currently saying something useful the player hasn't heard yet
+  _clues(sp) {
+    const g = this.g, seen = new Set();
+    if (!g.targetDown && !g.killcam) for (const n of g.npcs) {
+      const t = n.task;
+      if (!t || !t.onHeard || t._heard || n.isDown || n.hidden || n.state !== 'routine') continue;
+      const d = g.camera.position.distanceTo(n.pos);
+      if (d > 24 || !this._project(n.headPos(_v.clone()).add(_c.set(0, 0.05, 0)), sp)) continue;
+      let e = this.clues.get(n); if (!e) { e = el('div', 'clue', this.world, '👂'); this.clues.set(n, e); }
+      const k = Math.max(0.7, Math.min(1, 8 / d));
+      e.style.transform = `translate(${sp.x - (30 + 26 * k) * k}px,${sp.y}px) translate(-50%,-50%) scale(${k})`;
+      seen.add(n);
+    }
+    for (const [n, e] of this.clues) if (!seen.has(n)) { e.remove(); this.clues.delete(n); }
+  }
+  // the one place to go next: pinned in the world, or an arrow on the screen edge
+  _waypoint() {
+    const g = this.g, w = !g.paused && !g.killcam && g.mode === 'mission' ? g.waypoint() : null;
+    if (!w) { this.wp.className = 'waypoint'; return; }
+    const cam = g.camera, W = g.renderer.size.x, H = g.renderer.size.y, m = 56;
+    const dist = Math.hypot(w.pos.x - g.player.pos.x, w.pos.z - g.player.pos.z);
+    _c.copy(w.pos).applyMatrix4(cam.matrixWorldInverse);
+    let x, y, on = false;
+    if (_c.z < 0) { _v.copy(w.pos).project(cam); x = (_v.x * 0.5 + 0.5) * W; y = (-_v.y * 0.5 + 0.5) * H; on = x > m && x < W - m && y > m && y < H - m; }
+    let cls = 'waypoint show';
+    if (on) {
+      if (w.target && this.tag && this.tag.el.style.display !== 'none') { this.wp.className = 'waypoint'; return; } // the TARGET tag already marks him
+      if (dist < 2.2) cls += ' near';
+    } else {
+      let dx = _c.x, dy = _c.y; if (Math.abs(dx) + Math.abs(dy) < 1e-3) dy = -1;
+      const l = Math.hypot(dx, dy); dx /= l; dy /= l;
+      const t = Math.min((W / 2 - m) / Math.max(1e-3, Math.abs(dx)), (H / 2 - m) / Math.max(1e-3, Math.abs(dy)));
+      x = W / 2 + dx * t; y = H / 2 - dy * t; cls += ' edge';
+      this.wpArrow.style.transform = `rotate(${Math.atan2(-dy, dx)}rad)`;
+    }
+    if (this.wpIcon.textContent !== w.icon) this.wpIcon.textContent = w.icon;
+    this.wpDist.textContent = dist > 3 ? Math.round(dist) + 'm' : '';
+    if (this.wp.className !== cls) this.wp.className = cls;
+    this.wp.style.transform = `translate(${x}px,${y}px)`;
   }
 }

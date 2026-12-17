@@ -195,7 +195,7 @@ export class NPC {
         const d = sp ? sp.say(text, { range: t.range || 10, important: t.important }) : 1;
         this._lineT = d + 0.35;
         if (this._lineI >= t.lines.length && t.onHeard) {
-          if (this.g.player.pos.distanceTo(this.pos) < (t.range || 10)) t.onHeard(this);
+          if (this.g.player.pos.distanceTo(this.pos) < (t.range || 10)) { t._heard = true; t.onHeard(this); }
         }
       }
     }

@@ -147,7 +147,7 @@ export function hideSpot(g, obj, pos, label = 'Hide body', o = {}) {
 
 export function outfitSpot(g, pos, disguise, label, o = {}) {
   return g.level.addInteract({
-    pos, radius: 1.8, time: o.time ?? 1.2, illegal: o.illegal ?? false, sound: 'pickup',
+    pos, radius: 1.8, time: o.time ?? 1.2, illegal: o.illegal ?? false, sound: 'pickup', outfit: disguise,
     visible: (p) => p.disguise !== disguise && !o.used,
     label: () => label || ('Put on ' + g.disguiseLabel(disguise) + ' outfit'),
     action: () => { g.onDisguise(disguise, null); if (o.once) o.used = true; },

@@ -259,3 +259,31 @@ body.mobile .hint { display: none; }
   .hqtop .logo { font-size: 26px; }
   .stamp { font-size: 70px; }
 }
+
+/* ---- one-glance objective, waypoint, clue badges ---- */
+.objective .otg { font-weight: 900; font-size: 17px; margin-top: 2px; text-shadow: 0 2px 3px rgba(0,0,0,.55); }
+.objective .oopp { display: flex; align-items: center; gap: 7px; margin-top: 10px; font-size: 12px; font-weight: 800; opacity: .85; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.objective .dots { display: inline-flex; gap: 3px; }
+.objective .dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.35); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.objective .dots i.on { background: var(--gold); }
+.objective .onext { display: inline-block; margin-top: 4px; padding: 6px 12px; border-radius: 10px; background: rgba(14,59,67,.72); border-left: 4px solid var(--gold); font-weight: 900; font-size: 17px; }
+.objective .onext.go { background: rgba(255,90,95,.85); border-left-color: #fff; }
+.objective .oidle { margin-top: 6px; font-size: 14px; font-weight: 800; opacity: .9; text-shadow: 0 2px 3px rgba(0,0,0,.6); }
+.objective .oidle .k { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 5px; background: var(--cream); color: var(--teal); font-family: 'Lilita One'; font-size: 13px; text-shadow: none; }
+.objective.pop .onext { animation: objpop .6s ease-out; }
+@keyframes objpop { 0% { transform: scale(1.12); background: rgba(242,193,78,.75); } 100% { transform: none; } }
+
+.waypoint { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .25s; will-change: transform; }
+.waypoint.show { opacity: 1; }
+.wp-pin { position: absolute; left: 0; top: 0; width: 38px; height: 38px; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(14,59,67,.92); border: 3px solid var(--gold); display: grid; place-items: center; font-size: 19px; box-shadow: 0 3px 0 rgba(0,0,0,.3); transition: transform .2s, opacity .2s; }
+.wp-pin::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--gold); opacity: 0; animation: wpring 1.6s ease-out infinite; }
+@keyframes wpring { 0% { transform: scale(.7); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+.wp-d { position: absolute; left: 0; top: 22px; transform: translateX(-50%); font-weight: 900; font-size: 13px; white-space: nowrap; text-shadow: 0 2px 3px rgba(0,0,0,.75); }
+.wp-arrow { display: none; position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.waypoint.edge .wp-arrow { display: block; }
+.wp-arrow::after { content: ''; position: absolute; left: 22px; top: -9px; border-left: 14px solid var(--gold); border-top: 9px solid transparent; border-bottom: 9px solid transparent; filter: drop-shadow(0 2px 1px rgba(0,0,0,.35)); }
+.waypoint.near .wp-pin { transform: translate(-50%, -50%) scale(.6); opacity: .55; }
+
+.clue { position: absolute; left: 0; top: 0; width: 36px; height: 36px; border-radius: 50%; background: #fff; border: 3px solid var(--gold); display: grid; place-items: center; font-size: 19px; box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+.clue::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #fff; animation: wpring 1.8s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .wp-pin::after, .clue::after, .objective.pop .onext { animation: none; } }

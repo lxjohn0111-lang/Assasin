@@ -17,7 +17,7 @@ import { Save, CONTRACTS, rankProgress, OUTFITS } from './progress.js';
 import { MISSIONS } from '../missions/index.js';
 import { Menus } from '../ui/menus.js';
 
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _wp = new THREE.Vector3(), _wp2 = new THREE.Vector3();
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
 export class Game {
@@ -127,9 +127,10 @@ export class Game {
     if (this.mobile) { this.input.enableTouch(this.rootEl); this.input.setTouchVisible(true); }
     else { this.input.wantLock = true; }
     // intro card
-    this.hud.card(`<div class="c-kicker">CONTRACT</div><div class="c-title">${this.contract.targetName}</div><div class="c-sub">${def.intro || this.contract.blurb}</div><div class="c-go">${this.mobile ? 'Tap to start' : 'Click to start'} · make it look like an accident</div>`, 'intro', 6);
+    this.hud.card(`<div class="c-kicker">🎯 TARGET</div><div class="c-title">${this.contract.targetName}</div><div class="c-sub">Make it look like an accident</div><div class="c-go">${this.mobile ? 'Tap to start' : 'Click to start'}</div>`, 'intro', 5);
     if (this.save.d.tutorial && id === 'manor') this._tutorial();
     this.M.start && this.M.start(this);
+    this.updateObjective(); // targets exist now
   }
   clearWorld() {
     if (this.player) { this.player.vm.removeFromParent(); this.player.char.root.removeFromParent(); }
@@ -141,8 +142,8 @@ export class Game {
   }
   _tutorial() {
     const steps = this.mobile
-      ? ['Left stick to move · drag right side to look', 'Tap <b>E</b> to interact · <b>USE</b> to use items', 'Hold <b>👁</b> for Snoop Vision: see useful stuff through walls']
-      : ['<b>WASD</b> move · <b>Mouse</b> look · <b>Shift</b> sprint · <b>C</b> crouch · <b>Space</b> jump', '<b>E</b> interact · <b>Click</b> use item · <b>Q</b>/<b>Wheel</b> switch item · <b>G</b> drop', 'Hold <b>R</b> for Snoop Vision · <b>Tab</b> for intel · <b>V</b> third person'];
+      ? ['Left stick: move · right side: look', '<b>E</b> interact · <b>USE</b> item', '👂 Listen to people for ideas · hold <b>👁</b> to snoop']
+      : ['<b>WASD</b> move · <b>Shift</b> run · <b>C</b> sneak', '<b>E</b> interact · <b>Click</b> use item', '👂 Listen to people for ideas · hold <b>R</b> to snoop'];
     steps.forEach((s, i) => this.after(6 + i * 7, () => this.hud.hint(s, 6.5)));
     this.after(28, () => { this.save.d.tutorial = false; });
   }
@@ -218,8 +219,8 @@ export class Game {
   discover(id, quiet = false) {
     const o = this.opp(id); if (!o || o.found) return;
     o.found = true; this.tracked = o;
-    if (!quiet) { this.hud.toast('🔎 New opportunity: <b>' + o.name + '</b>', 'opp', 3.5); audio.play('chime'); }
-    this.updateObjective();
+    if (!quiet) { this.hud.toast('💡 <b>' + o.name + '</b>', 'opp', 3.5); audio.play('chime'); }
+    this.updateObjective(); this._autoSteps();
   }
   step(id, i) {
     const o = this.opp(id); if (!o) return;
@@ -229,25 +230,45 @@ export class Game {
     if (o.steps.every(s => s.done) || i === o.steps.length - 1) { this.hud.toast('✔ ' + o.steps[i].text, 'good'); }
     else this.hud.toast('✔ ' + o.steps[i].text, 'good');
     audio.play('step_done');
-    this.updateObjective();
+    this.updateObjective(); this._autoSteps();
   }
   challenge(id) {
     const c = this.challenges.find(x => x.id === id); if (!c || c.done) return;
     c.done = true; c.new = !(this.save.d.stars[this.missionId] || {})[id];
     if (c.new) { this.hud.toast('⭐ Challenge: <b>' + c.name + '</b>', 'star', 3.5); audio.play('star'); }
   }
+  // one glance: target, and the single next thing to do (with progress dots)
   updateObjective() {
-    const t = this.targets[0];
-    const lines = [];
-    if (this.targetDown) lines.push({ text: this.M.exitText || 'Escape! Get back to the van', done: false });
-    else {
-      lines.push({ text: 'Eliminate <b>' + (t ? t.name : 'the target') + '</b>', done: false });
-      const o = this.tracked;
-      if (o) { lines.push({ text: o.name, done: false, sub: false, opp: true }); o.steps.forEach(s => lines.push({ text: s.text, done: s.done, sub: true })); }
-      else lines.push({ text: 'Explore · eavesdrop · hold R to snoop', sub: true });
-    }
-    this.hud.objective(this.contract ? this.contract.name : '', lines);
+    const t = this.targets[0], o = this.tracked;
+    const d = { title: this.contract ? this.contract.name : '', target: t ? t.name : '' };
+    if (this.targetDown) d.next = { icon: this.M.exitIcon || '🚐', text: this.M.exitText || 'Escape! Get back to the van', go: true };
+    else if (o) { const s = o.steps.find(x => !x.done) || o.steps[o.steps.length - 1]; d.opp = o.name; d.dots = o.steps.map(x => x.done); d.next = { text: s.text }; }
+    else d.idle = true;
+    this.hud.objective(d);
     this._statusDirty = true;
+  }
+  // where to head next: the tracked opportunity's current step, or the exit once the target is down
+  waypoint() {
+    if (this.targetDown) return this.M.exit ? { pos: _wp.copy(this.M.exit).setY(this.M.exit.y + 1.6), icon: this.M.exitIcon || '🚐' } : null;
+    const o = this.tracked; if (!o) return null;
+    const s = o.steps.find(x => !x.done); if (!s || !s.at) return null;
+    const at = s.at;
+    if (Array.isArray(at)) return { pos: _wp.set(at[0], at[1] + 0.5, at[2]), icon: '✋' };
+    const [k, v] = at.split(':'), pp = this.player.pos;
+    if (k === 'target') { const t = this.targets[0]; return t && !t.isDown && !t.hidden ? { pos: t.headPos(_wp).setY(t.headPos(_wp2).y + 0.9), icon: '🎯', target: true } : null; }
+    if (k === 'item') { let best = null, bd = 1e9; for (const pk of this.pickups) if (pk.kind === v) { const dd = pk.m.position.distanceToSquared(pp); if (dd < bd) { bd = dd; best = pk; } } return best ? { pos: _wp.copy(best.m.position).setY(best.m.position.y + 0.5), icon: ITEMS[v].icon } : null; }
+    if (k === 'outfit') { let best = null, bd = 1e9; for (const it of this.level.interactables) if (it.outfit === v && it.enabled !== false) { const ip = typeof it.pos === 'function' ? it.pos() : it.pos; const dd = ip.distanceToSquared(pp); if (dd < bd) { bd = dd; best = ip; } } return best ? { pos: _wp.copy(best).setY(best.y + 0.6), icon: '👔' } : null; }
+    if (k === 'spot') { const sp = this.level.spots[v]; return sp ? { pos: _wp.copy(sp).setY(sp.y + 2.2), icon: '👂' } : null; }
+    return null;
+  }
+  // tick off "find X" / "get an outfit" steps the player has already covered
+  _autoSteps() {
+    const o = this.tracked; if (!o || this.targetDown) return;
+    o.steps.forEach((s, i) => {
+      if (s.done || typeof s.at !== 'string') return;
+      const [k, v] = s.at.split(':');
+      if ((k === 'item' && this.player.has(v)) || (k === 'outfit' && this.player.disguise === v)) this.step(o.id, i);
+    });
   }
 
   // ---------------------------------------------------------------- perception rules
@@ -625,6 +646,7 @@ export class Game {
     this._updatePickups(dt);
     this._updatePeels();
     this.level.update(dt, this);
+    if ((this._autoT = (this._autoT || 0) - dt) <= 0) { this._autoT = 0.3; this._autoSteps(); }
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; if (this.missionT >= t.t) { this.timers.splice(i, 1); t.fn(); } }
     if (this.fx && this.fx.length) { const cur = this.fx; this.fx = []; const keep = cur.filter(f => !f(dt)); this.fx = keep.concat(this.fx); } // effects may spawn effects
     this.M.update && this.M.update(dt, this);

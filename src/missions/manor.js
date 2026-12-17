@@ -318,12 +318,12 @@ export default {
       speedrun: 360,
       accidents: ACC,
       opportunities: [
-        { id: 'chandelier', name: 'A Shocking Lunch', steps: [{ text: 'Find a screwdriver' }, { text: 'Loosen the chandelier winch (Dining Hall)' }, { text: 'Release it while Reginald is seated for lunch' }] },
-        { id: 'statue', name: 'Ego Trip', steps: [{ text: 'Find a wrench' }, { text: 'Loosen the bolts on the golden statue' }, { text: 'Give it a nudge while he admires himself' }] },
-        { id: 'soup', name: 'Souper Villain', steps: [{ text: 'Find the rat poison (garden shed)' }, { text: 'Sneak into the kitchen (chef or waiter outfit)' }, { text: 'Poison Sir Reginald\'s pumpkin soup' }] },
-        { id: 'rocket', name: 'Champagne Supernova', steps: [{ text: 'Find a bottle of Rocket Fizz' }, { text: 'Swap it with the champagne by the podium' }, { text: 'Wait for the big toast' }] },
-        { id: 'massage', name: 'Deep Tissue', steps: [{ text: 'Find a wrench' }, { text: 'Overclock the massage chair (Lounge)' }, { text: 'Wait for his afternoon nap' }] },
-        { id: 'pool', name: 'Sink or Swim', steps: [{ text: 'Learn his deepest secret' }, { text: 'Catch him admiring the pool' }, { text: 'Give him a friendly shove' }] },
+        { id: 'chandelier', name: 'A Shocking Lunch', steps: [{ at: 'item:screwdriver', text: 'Find a screwdriver' }, { at: [17.55, 1.3, 3.2], text: 'Loosen the chandelier winch (Dining Hall)' }, { at: [17.55, 1.3, 3.2], text: 'Release it while Reginald is seated for lunch' }] },
+        { id: 'statue', name: 'Ego Trip', steps: [{ at: 'item:wrench', text: 'Find a wrench' }, { at: [0, 1.2, 4.4], text: 'Loosen the bolts on the golden statue' }, { at: [0, 1.2, 4.4], text: 'Give it a nudge while he admires himself' }] },
+        { id: 'soup', name: 'Souper Villain', steps: [{ at: 'item:poison', text: 'Find the rat poison (garden shed)' }, { at: [12, 1, -4.5], text: 'Sneak into the kitchen (chef or waiter outfit)' }, { at: [9.4, 1.15, -9.3], text: 'Poison Sir Reginald\'s pumpkin soup' }] },
+        { id: 'rocket', name: 'Champagne Supernova', steps: [{ at: [-2.5, 0.8, -9.0], text: 'Find a bottle of Rocket Fizz' }, { at: [1.5, 1.4, -11.0], text: 'Swap it with the champagne by the podium' }, { at: 'target', text: 'Wait for the big toast' }] },
+        { id: 'massage', name: 'Deep Tissue', steps: [{ at: 'item:wrench', text: 'Find a wrench' }, { at: [-16.55, 0.8, 8.4], text: 'Overclock the massage chair (Lounge)' }, { at: 'target', text: 'Wait for his afternoon nap' }] },
+        { id: 'pool', name: 'Sink or Swim', steps: [{ at: 'spot:court_a', text: 'Learn his deepest secret' }, { at: 'target', text: 'Catch him admiring the pool' }, { at: 'target', text: 'Give him a friendly shove' }] },
       ],
       challenges: [
         { id: 'chandelier', name: 'Chandelier Surprise', desc: 'Drop the chandelier on Reginald' },

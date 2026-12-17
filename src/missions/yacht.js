@@ -344,11 +344,11 @@ export default {
       speedrun: 420,
       accidents: ACC,
       opportunities: [
-        { id: 'anchor', name: 'Anchors Aweigh', steps: [{ text: 'Find a wrench' }, { text: 'Loosen the anchor brake (bow)' }, { text: 'Release it while Chad poses on the bow' }] },
-        { id: 'speaker', name: 'The Bass Drop', steps: [{ text: 'Find a screwdriver' }, { text: 'Remove the subwoofer limiter (aft deck amp)' }, { text: 'Wait for Chad\'s big beat drop' }] },
-        { id: 'sushi', name: 'Fugu-ed Up', steps: [{ text: 'Find the rat poison (crew shack)' }, { text: 'Sneak into the galley (staff outfit)' }, { text: 'Poison the fugu platter' }] },
-        { id: 'jetski', name: 'Jet Ski Jackpot', steps: [{ text: 'Get a crew uniform' }, { text: 'Reach the crane controls (bridge deck)' }, { text: 'Drop the golden jet ski on Chad' }] },
-        { id: 'overboard', name: 'Man Overboard', steps: [{ text: 'Learn Chad\'s little secret' }, { text: 'Catch him at the rail' }, { text: 'Give him a friendly shove' }] },
+        { id: 'anchor', name: 'Anchors Aweigh', steps: [{ at: 'item:wrench', text: 'Find a wrench' }, { at: [21.8, 0.6, -1.6], text: 'Loosen the anchor brake (bow)' }, { at: [21.8, 0.6, -1.6], text: 'Release it while Chad poses on the bow' }] },
+        { id: 'speaker', name: 'The Bass Drop', steps: [{ at: 'item:screwdriver', text: 'Find a screwdriver' }, { at: [-23.0, 1.0, -4.3], text: 'Remove the subwoofer limiter (aft deck amp)' }, { at: 'target', text: 'Wait for Chad\'s big beat drop' }] },
+        { id: 'sushi', name: 'Fugu-ed Up', steps: [{ at: 'item:poison', text: 'Find the rat poison (crew shack)' }, { at: [-10.5, 0.8, 0], text: 'Sneak into the galley (staff outfit)' }, { at: [-9.6, 1.05, -4.0], text: 'Poison the fugu platter' }] },
+        { id: 'jetski', name: 'Jet Ski Jackpot', steps: [{ at: 'outfit:sailor', text: 'Get a crew uniform' }, { at: [-13.6, UP + 1, 4.2], text: 'Reach the crane controls (bridge deck)' }, { at: [-13.6, UP + 1, 4.2], text: 'Drop the golden jet ski on Chad' }] },
+        { id: 'overboard', name: 'Man Overboard', steps: [{ at: 'spot:salon_a', text: 'Learn Chad\'s little secret' }, { at: 'target', text: 'Catch him at the rail' }, { at: 'target', text: 'Give him a friendly shove' }] },
       ],
       challenges: [
         { id: 'anchor', name: 'Anchors Aweigh', desc: 'Yank Chad overboard with the anchor' },
