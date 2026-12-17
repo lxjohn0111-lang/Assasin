@@ -170,5 +170,6 @@ export const CAST = {
 export const CATS = {
   muffins: { name: 'Mr. Muffins', stripes: true, fat: 1.15, palette: { cloth1: '#f0a24a', cloth2: '#fff4e2', x1: '#c56a1f', accent: '#d8433a', lip: '#f3a0a6' } },
   duchess: { name: 'Duchess', stripes: false, fat: 1.05, fluffy: true, palette: { cloth1: '#9aa3ad', cloth2: '#eef0f2', x1: '#6c7580', accent: '#7f4fd6', lip: '#f3a0a6' } },
+  moonpie: { name: 'Sir Moonpie', stripes: false, fat: 1.2, fluffy: true, palette: { cloth1: '#f6f3ee', cloth2: '#ffffff', x1: '#d9d2c6', accent: '#e8b54a', lip: '#f3a0a6' } },
   noodle: { name: 'Noodle', stripes: false, fat: 0.95, palette: { cloth1: '#2a2a30', cloth2: '#f4f4f4', x1: '#111', accent: '#ffd23f', lip: '#f3a0a6' } },
 };

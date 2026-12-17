@@ -485,6 +485,11 @@ export function helicopter(color = '#e8b54a') {
   g.add(M(cyl(0.15, 0.3, 3.5, 12), mat('paint', { color, metal: 0.6, rough: 0.3 }), 0, 1.6, -2.6, { rx: Math.PI / 2 - 0.1 }));
   g.add(M(rbox(0.1, 0.8, 0.5, 0.04), mat('paint', { color, metal: 0.6, rough: 0.3 }), 0, 2.0, -4.2));
   for (const x of [-0.8, 0.8]) g.add(M(cyl(0.05, 0.05, 2.6, 8), mat('darksteel'), x, 0.15, 0, { rx: Math.PI / 2 }));
+  for (const x of [-0.8, 0.8]) for (const z of [-0.7, 0.7]) g.add(M(cyl(0.035, 0.035, 0.75, 8), mat('darksteel'), x * 0.82, 0.5, z, { rz: x > 0 ? 0.25 : -0.25 }));
+  g.add(M(tor(1.21, 0.05, 8, 32), mat('paint', { color: '#1b1b20', rough: 0.4 }), 0, 1.25, 0, { rx: Math.PI / 2, s: [1, 1.6, 1] }));
+  const tail = G(); tail.position.set(0.12, 2.0, -4.3); g.add(tail);
+  tail.add(M(rbox(0.04, 0.9, 0.12, 0.02), mat('darksteel'), 0, 0, 0)); tail.add(M(rbox(0.04, 0.12, 0.9, 0.02), mat('darksteel'), 0, 0, 0));
+  g.userData.tail = tail;
   const rotor = G(); rotor.position.y = 2.65; g.add(rotor);
   rotor.add(M(rbox(6.5, 0.04, 0.25, 0.02), mat('darksteel'), 0, 0, 0));
   rotor.add(M(rbox(0.25, 0.04, 6.5, 0.02), mat('darksteel'), 0, 0, 0));
@@ -515,12 +520,16 @@ export function hotTub() {
   g.userData.water = water;
   return g;
 }
-export function rocket(h = 14) {
+export function rocket(h = 14, o = {}) {
   const g = G();
   g.add(M(lathe([[0, 0], [1.2, 0], [1.25, 0.3], [1.25, h * 0.7], [1.0, h * 0.85], [0.4, h * 0.97], [0, h]], 32), mat('paint', { color: '#f4f1ea', metal: 0.2, rough: 0.35 }), 0, 0, 0));
   g.add(M(tor(1.26, 0.06, 8, 32), mat('gold'), 0, h * 0.55, 0, { rx: Math.PI / 2 }));
   g.add(M(tor(1.26, 0.06, 8, 32), mat('gold'), 0, h * 0.25, 0, { rx: Math.PI / 2 }));
-  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2; g.add(M(rbox(0.12, 2.6, 1.4, 0.05), mat('paint', { color: '#e8574a', rough: 0.4 }), Math.cos(a) * 1.5, 1.4, Math.sin(a) * 1.5, { ry: -a })); }
+  if (!geoCache.has('rocketFin')) {
+    const sh = new THREE.Shape(); sh.moveTo(0, 0.6); sh.lineTo(0, 3.4); sh.quadraticCurveTo(0.5, 2.2, 1.15, 1.0); sh.lineTo(1.2, -0.05); sh.quadraticCurveTo(0.6, 0.1, 0, 0.6);
+    const fg = new THREE.ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2, curveSegments: 10 }); fg.translate(0, 0, -0.06); geoCache.set('rocketFin', fg);
+  }
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + (o.finRot || 0); g.add(M(geoCache.get('rocketFin'), mat('paint', { color: '#e8574a', rough: 0.4 }), Math.cos(a) * 1.15, 0, Math.sin(a) * 1.15, { ry: -a })); }
   g.add(M(cyl(0.6, 0.6, 0.06, 24), mat('glass', { color: '#335', opacity: 0.9 }), 0, h * 0.78, 1.0, { rx: Math.PI / 2 - 0.2 }));
   g.add(M(new THREE.PlaneGeometry(2.0, 0.6), new THREE.MeshStandardMaterial({ map: textTexture('GAZILLION ONE', { w: 512, h: 128, size: 52, color: '#e8b54a' }), transparent: true }), 0, h * 0.45, 1.27, { cast: false }));
   return g;

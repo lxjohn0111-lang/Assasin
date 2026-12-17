@@ -512,7 +512,7 @@ export class Game {
     const k = this.killcam; k.t += rdt;
     const npc = k.npc; const c = npc.bodyPos();
     const ang = k.ang + k.t * 0.5;
-    const dist = 3.2 - Math.min(1, k.t) * 0.6;
+    const dist = (npc.killcamDist || 3.2) - Math.min(1, k.t) * 0.6;
     const tgt = _v.set(c.x + Math.sin(ang) * dist, c.y + 1.4, c.z + Math.cos(ang) * dist);
     // keep the camera out of walls
     const tt = this.level.raycast(c.clone().setY(c.y + 0.5), tgt); tgt.lerpVectors(c.clone().setY(c.y + 0.5), tgt, Math.max(0.25, tt - 0.05));
@@ -527,7 +527,7 @@ export class Game {
       this.renderer.grade.uSat.value = this.env.sat;
       this.hud.toast(this.M.exitText || 'Target down! Get to the exit.', 'good', 4);
       if (this.exitMarker) this.exitMarker.always = true;
-      this.hud.hint('Head back to the 🚐 exit to finish the contract', 6);
+      this.hud.hint('Head back to the ' + (this.M.exitIcon || '🚐') + ' exit to finish the contract', 6);
       if (!this.mobile) this.input.requestLock();
     }
   }
@@ -625,7 +625,7 @@ export class Game {
     this._updatePeels();
     this.level.update(dt, this);
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; if (this.missionT >= t.t) { this.timers.splice(i, 1); t.fn(); } }
-    if (this.fx) this.fx = this.fx.filter(f => !f(dt));
+    if (this.fx && this.fx.length) { const cur = this.fx; this.fx = []; const keep = cur.filter(f => !f(dt)); this.fx = keep.concat(this.fx); } // effects may spawn effects
     this.M.update && this.M.update(dt, this);
     // alarm decay & music intensity
     const chasing = this.npcs.some(n => n.state === 'chase');
