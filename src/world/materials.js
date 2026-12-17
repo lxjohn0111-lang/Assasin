@@ -64,6 +64,7 @@ export function mat(name, o = {}) {
     case 'screen': m = S({ color: '#000', emissive: o.color || '#5fd0ff', emissiveIntensity: 1.2, roughness: 0.2 }); break;
     case 'hedge': m = foliage(o.color || '#4a8a3c', 0.95, 2.2); break;
     case 'leaf': m = foliage(o.color || '#4f9a45', 0.85, 2.0); break;
+    case 'pine': m = foliage(o.color || '#2d5a3d', 0.9, 3.4, 0.45); break;
     case 'bark': m = S({ color: '#6b4a32', roughness: 0.95 }); break;
     case 'water': m = new THREE.MeshPhysicalMaterial({ color: o.color || '#3fb7d6', roughness: 0.05, metalness: 0, transmission: 0, transparent: true, opacity: 0.82, envMapIntensity: 1.6 }); break;
     case 'tex': {

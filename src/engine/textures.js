@@ -161,6 +161,21 @@ const GEN = {
     for (let y = 0; y < 8; y++) for (let x = -1; x < 5; x++) { const off = (y % 2) * 32; const l = 40 + r() * 10; g.fillStyle = `hsl(10,45%,${l}%)`; g.fillRect(x * 64 + off + 2, y * 32 + 2, 60, 28); }
     return tex(c);
   },
+  stone() { // rounded fieldstones in mortar
+    const [c, g] = canvas(256, 256); g.fillStyle = '#8d8a84'; g.fillRect(0, 0, 256, 256); const r = rng(41);
+    for (let row = 0; row < 7; row++) {
+      let x = -r() * 30; const y = row * 37 + 4;
+      while (x < 256) {
+        const w = 30 + r() * 34, h = 28 + r() * 8, l = 52 + r() * 22, hue = 25 + r() * 25;
+        for (const dx of [0, 256, -256]) {
+          const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, `hsl(${hue},8%,${l + 10}%)`); gr.addColorStop(1, `hsl(${hue},8%,${l - 12}%)`);
+          g.fillStyle = gr; g.beginPath(); g.roundRect(x + dx + 2, y, w - 4, h, 11); g.fill();
+        }
+        x += w;
+      }
+    }
+    return tex(c);
+  },
   snow() {
     const [c, g] = canvas(256, 256); const N = makeNoise(51); const img = g.createImageData(256, 256);
     for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const i = (y * 256 + x) * 4; const v = 240 + (N(x / 25, y / 25, 4) - 0.5) * 22; img.data[i] = v - 6; img.data[i + 1] = v - 2; img.data[i + 2] = 255; img.data[i + 3] = 255; }

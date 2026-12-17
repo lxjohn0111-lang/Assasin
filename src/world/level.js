@@ -64,7 +64,7 @@ export class Level {
   }
   // place an object with a footprint collider (w along x, d along z before rotation)
   solid(obj, x, z, w, d, h, o = {}) {
-    obj.position.set(x, o.y || 0, z);
+    obj.position.set(x, (o.y || 0) + (obj.isMesh ? obj.position.y : 0), z); // a bare mesh keeps its own vertical offset
     if (o.ry) obj.rotation.y = o.ry;
     const swap = o.ry && Math.abs(Math.sin(o.ry)) > 0.7;
     const hw = (swap ? d : w) / 2, hd = (swap ? w : d) / 2;

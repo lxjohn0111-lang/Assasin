@@ -230,6 +230,14 @@ export class Character {
     this.eyes.forEach(e => { e.g.children[2] && (e.g.children[2].visible = level === 0); });
   }
 
+  // distant characters stop casting shadows (their shadow is a few texels anyway)
+  setShadow(on) {
+    if (on === this._shadowOn) return;
+    this._shadowOn = on;
+    if (!this._casters) { this._casters = []; this.model.traverse(o => { if (o.isMesh && o.castShadow) this._casters.push(o); }); }
+    for (const m of this._casters) m.castShadow = on;
+  }
+
   // ---------------------------------------------------------------- animation API
   setMove(speed, style = 'walk') { this.speed = speed; this.moveStyle = style; }
   play(action, opts = {}) {
@@ -468,6 +476,7 @@ export class Character {
     if (camPos) {
       const d = camPos.distanceTo(this.root.position);
       this.setLod(d > 13 ? 1 : 0);
+      this.setShadow(d < 17);
     }
     if (this.ragdoll) { this.ragdoll.step(dt); this.ragdoll.apply(); }
     else if (!this.statueMode || this.statueAnim) {

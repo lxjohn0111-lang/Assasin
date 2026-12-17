@@ -284,7 +284,7 @@ export default {
     for (let i = 0; i < 9; i++) L.solid(P.tree(4 + (i % 3), '#6aa851'), -24 - (i % 3) * 4.5, -6 - Math.floor(i / 3) * 6, 0.6, 0.6, 3);
     const TX = -31, TZ = -17;
     L.floorBox(TX - 1.6, TZ - 1.6, TX + 1.6, TZ + 1.6, 3.4, { y0: 3.2, mat: mat('lightwood') });
-    for (const [x, z] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) L.solid(P.M(new THREE.CylinderGeometry(0.12, 0.14, 3.2, 8), mat('bark')), TX + x, TZ + z, 0.26, 0.26, 3.2);
+    for (const [x, z] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) L.solid(P.M(new THREE.CylinderGeometry(0.12, 0.14, 3.2, 8), mat('bark'), 0, 1.6, 0), TX + x, TZ + z, 0.26, 0.26, 3.2);
     L.stairs(TX + 1.6, TZ - 0.5, TX + 6.4, TZ + 0.5, 0, 3.4, 'x', { mat: mat('lightwood'), reverse: true });
     const rail1 = P.rail(3.2, 1.0, { mat: 'lightwood', spacing: 0.3 }); rail1.position.set(TX, 3.4, TZ - 1.55); L.static.add(rail1);
     const rail2 = P.rail(3.2, 1.0, { mat: 'lightwood', spacing: 0.3 }); rail2.position.set(TX - 1.55, 3.4, TZ); rail2.rotation.y = PI / 2; L.static.add(rail2);
