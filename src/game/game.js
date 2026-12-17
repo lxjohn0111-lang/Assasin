@@ -113,7 +113,6 @@ export class Game {
     this.player.select(0);
     this.hud.reset(); this.hud.show(true);
     this.hud.inventory(this.player);
-    for (const t of this.targets) this.hud.targetTag(t, t.name);
     this.opps = this.M.opportunities || [];
     this.challenges = this.M.challenges || [];
     this.tracked = null;
@@ -130,7 +129,8 @@ export class Game {
     this.hud.card(`<div class="c-kicker">🎯 TARGET</div><div class="c-title">${this.contract.targetName}</div><div class="c-sub">Make it look like an accident</div><div class="c-go">${this.mobile ? 'Tap to start' : 'Click to start'}</div>`, 'intro', 5);
     if (this.save.d.tutorial && id === 'manor') this._tutorial();
     this.M.start && this.M.start(this);
-    this.updateObjective(); // targets exist now
+    for (const t of this.targets) this.hud.targetTag(t, t.name); // targets exist now
+    this.updateObjective();
   }
   clearWorld() {
     if (this.player) { this.player.vm.removeFromParent(); this.player.char.root.removeFromParent(); }

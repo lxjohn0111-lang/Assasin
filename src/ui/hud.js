@@ -43,6 +43,7 @@ export class HUD {
     for (const b of this.bubbles.values()) b.el.remove(); this.bubbles.clear();
     for (const m of this.markers) m.el.remove(); this.markers = [];
     for (const c of this.clues.values()) c.remove(); this.clues.clear(); this.wp.className = 'waypoint';
+    this.targetTag(null);
     this.subs.innerHTML = ''; this.toasts.innerHTML = ''; this.stampEl.className = 'stamp'; this.cardEl.className = 'card'; this.hintEl.className = 'hint';
   }
 
@@ -115,8 +116,12 @@ export class HUD {
   marker(obj, icon, cls = '') { const m = { obj, el: el('div', 'marker ' + cls, this.world, icon) }; this.markers.push(m); return m; }
   removeMarker(m) { const i = this.markers.indexOf(m); if (i >= 0) { this.markers.splice(i, 1); m.el.remove(); } }
   targetTag(npc, name) {
-    if (this.tag) this.tag.el.remove();
-    this.tag = npc ? { npc, el: el('div', 'nametag', this.world, `<span class="tt">TARGET</span>${name}`) } : null;
+    if (this.tag) { this.tag.el.remove(); this.tag.arrow.remove(); }
+    this.tag = npc ? {
+      npc, el: el('div', 'nametag', this.world, `<span class="tt">TARGET</span>${name}`),
+      arrow: el('div', 'tarrow', this.world, '<div class="ta-d"></div><svg class="ta-a" viewBox="0 0 28 24"><path d="M3 3h22L14 21z"/></svg>'),
+    } : null;
+    if (this.tag) this.tag.dist = this.tag.arrow.querySelector('.ta-d');
   }
 
   _project(p, out) {
@@ -171,8 +176,18 @@ export class HUD {
       const n = this.tag.npc;
       const d = g.camera.position.distanceTo(n.pos);
       const vis = !n.hidden && !n.dead && (d < 30 || g.snoop > 0.5) && this._project(n.headPos(_v.clone()).add(new THREE.Vector3(0, 0.75, 0)), sp);
+      const k = Math.max(0.55, Math.min(1, 9 / d));
       this.tag.el.style.display = vis ? '' : 'none';
-      if (vis) this.tag.el.style.transform = `translate(${sp.x}px,${sp.y}px) translate(-50%,-100%) scale(${Math.max(0.55, Math.min(1, 9 / d))})`;
+      if (vis) this.tag.el.style.transform = `translate(${sp.x}px,${sp.y}px) translate(-50%,-100%) scale(${k})`;
+      // the arrow over his head is always there: any distance, through walls
+      const av = !n.hidden && !n.dead && !g.killcam && this._project(n.headPos(_v.clone()).add(_c.set(0, 0.75, 0)), sp);
+      this.tag.arrow.style.display = av ? '' : 'none';
+      if (av) {
+        const ak = Math.max(0.7, Math.min(1, 12 / d));
+        this.tag.arrow.style.transform = `translate(${sp.x}px,${sp.y - (vis ? 46 * k : 0) - 4}px) translate(-50%,-100%) scale(${ak})`;
+        const txt = vis ? '' : Math.round(Math.hypot(n.pos.x - g.player.pos.x, n.pos.z - g.player.pos.z)) + 'm';
+        if (this.tag.dist.textContent !== txt) this.tag.dist.textContent = txt;
+      }
     }
   }
 
@@ -202,7 +217,7 @@ export class HUD {
     if (_c.z < 0) { _v.copy(w.pos).project(cam); x = (_v.x * 0.5 + 0.5) * W; y = (-_v.y * 0.5 + 0.5) * H; on = x > m && x < W - m && y > m && y < H - m; }
     let cls = 'waypoint show';
     if (on) {
-      if (w.target && this.tag && this.tag.el.style.display !== 'none') { this.wp.className = 'waypoint'; return; } // the TARGET tag already marks him
+      if (w.target) { this.wp.className = 'waypoint'; return; } // the arrow over his head already marks him
       if (dist < 2.2) cls += ' near';
     } else {
       let dx = _c.x, dy = _c.y; if (Math.abs(dx) + Math.abs(dy) < 1e-3) dy = -1;
