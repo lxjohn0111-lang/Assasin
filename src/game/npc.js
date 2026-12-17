@@ -252,8 +252,8 @@ export class NPC {
     if (this.isDown || this.hidden || this.ignore || this.state === 'chase' || this.state === 'panic' || this.state === 'scripted') return;
     if (this.pos.distanceTo(pos) > radius) return;
     if (this.char.action === 'sleep' && kind !== 'loud') return;
+    if (this.role === 'target' && this.task && this.task.busy) return; // mid-routine (often mid-accident): no "Good heavens!" from a man about to be a ghost
     if (kind === 'loud' || kind === 'crash') { this.char.setExpression('shock', 1.5); this.bark(pick(['What was that?!', 'Huh?!', 'Good heavens!']), 3); }
-    if (this.role === 'target' && this.task && this.task.busy) return;
     this.interest = pos.clone();
     this.setState('distracted');
     this.distractT = 0;

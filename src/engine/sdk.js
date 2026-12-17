@@ -5,6 +5,12 @@ let ready = false;
 let gameplayOn = false;
 let loadingOn = false;
 const listeners = { mute: [] };
+let dataOff = false; // data module disabled for this game (Progress Save toggle off in the submission)
+function dataFail(e) {
+  const code = e && (e.code || e.message);
+  console.warn('[sdk] data module:', code);
+  if (code === 'dataModuleDisabled') dataOff = true;
+}
 
 export const SDK = {
   get available() { return ready; },
@@ -30,7 +36,7 @@ export const SDK = {
   },
   loadingStart() { if (loadingOn) return; loadingOn = true; try { ready && sdk.game.loadingStart(); } catch (e) { /* noop */ } },
   loadingStop() { if (!loadingOn) return; loadingOn = false; try { ready && sdk.game.loadingStop(); } catch (e) { /* noop */ } },
-  gameplayStart() { if (gameplayOn) return; gameplayOn = true; try { ready && sdk.game.gameplayStart(); } catch (e) { /* noop */ } },
+  gameplayStart() { if (gameplayOn) return; gameplayOn = true; if (loadingOn) this.loadingStop(); try { ready && sdk.game.gameplayStart(); } catch (e) { /* noop */ } },
   gameplayStop() { if (!gameplayOn) return; gameplayOn = false; try { ready && sdk.game.gameplayStop(); } catch (e) { /* noop */ } },
   happytime() { try { ready && sdk.game.happytime(); } catch (e) { /* noop */ } },
   completion(pct) { try { ready && sdk.game.reportGameCompletedPercentage && sdk.game.reportGameCompletedPercentage(Math.max(0, Math.min(100, Math.round(pct)))); } catch (e) { /* noop */ } },
@@ -50,13 +56,20 @@ export const SDK = {
       setTimeout(() => fin(false), 60000);
     });
   },
-  // data module (persisted by CrazyGames for logged-in users; local otherwise)
+  // Data module: the save lives on the player's CrazyGames account (synced across devices; the SDK
+  // keeps guests in its own local store and merges on login, then reloads the game). Only when the
+  // SDK is absent (other hosts) or the module refuses do we touch localStorage ourselves.
+  get usingDataModule() { return !!(ready && sdk.data) && !dataOff; },
   getItem(k) {
-    try { if (ready && sdk.data) return sdk.data.getItem(k); } catch (e) { /* fall through */ }
+    if (ready && sdk.data && !dataOff) {
+      try { return sdk.data.getItem(k); } catch (e) { dataFail(e); }
+    }
     try { return localStorage.getItem(k); } catch (e) { return null; }
   },
   setItem(k, v) {
-    try { if (ready && sdk.data) { sdk.data.setItem(k, v); return; } } catch (e) { /* fall through */ }
+    if (ready && sdk.data && !dataOff) {
+      try { sdk.data.setItem(k, v); return; } catch (e) { dataFail(e); if (!dataOff) return; }
+    }
     try { localStorage.setItem(k, v); } catch (e) { /* ignore */ }
   },
 };

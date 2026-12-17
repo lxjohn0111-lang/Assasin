@@ -295,3 +295,7 @@ body.mobile .hint { display: none; }
 .tarrow .ta-d:empty { display: none; }
 @keyframes tbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 @media (prefers-reduced-motion: reduce) { .tarrow .ta-a { animation: none; } }
+/* killcam: cinematic, only the reaction stays (stamp, card, photo, subtitles) */
+.hud.killcam .inv, .hud.killcam .inv-label, .hud.killcam .objective, .hud.killcam .crosshair, .hud.killcam .prompt, .hud.killcam .status, .hud.killcam .waypoint { opacity: 0; transition: opacity .25s; }
+/* tall screens (phones held upright): the kill photo goes up top so it never covers the accident card */
+@media (max-aspect-ratio: 1/1) { .polaroid-pop { bottom: auto; top: 96px; right: 14px; } .polaroid-pop .pol { width: 150px; font-size: 11px; } }

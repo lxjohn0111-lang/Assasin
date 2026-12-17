@@ -17,13 +17,13 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('keydown', (e) => { if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); });
 
 async function boot() {
-  const sdkInit = SDK.init();
-  await Promise.race([sdkInit, new Promise(r => setTimeout(r, 2500))]);
-  SDK.loadingStart();
+  // the SDK preloads the player's cloud save during init, so the meshes load meanwhile
+  const sdkInit = SDK.init().then(() => SDK.loadingStart());
   setP(0.05);
   const fonts = document.fonts ? Promise.all([document.fonts.load('40px "Lilita One"'), document.fonts.load('800 16px Nunito')]).catch(() => {}) : Promise.resolve();
   await loadSculpts((f) => setP(0.05 + f * 0.8));
   await fonts;
+  await sdkInit; // progress must come from the CrazyGames data module, never a stale local copy
   audio.init();
   audio.setSdkMuted(SDK.muted);
   SDK.onMuteChange((m) => audio.setSdkMuted(m));

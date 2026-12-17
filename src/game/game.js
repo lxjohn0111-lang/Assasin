@@ -520,9 +520,9 @@ export class Game {
   }
   startKillcam(npc) {
     const p = this.player;
-    this.killcam = { t: 0, npc, from: this.camera.position.clone(), q: this.camera.quaternion.clone(), ang: Math.atan2(this.camera.position.x - npc.pos.x, this.camera.position.z - npc.pos.z), photo: false };
+    this.killcam = { t: 0, npc, from: this.camera.position.clone(), q: this.camera.quaternion.clone(), ang: npc.killcamAng ?? Math.atan2(this.camera.position.x - npc.pos.x, this.camera.position.z - npc.pos.z), photo: false };
     this.timeScale = 0.18;
-    this.hud.show(true);
+    this.hud.show(true); this.hud.root.classList.add('killcam');
     this.vmScene.visible = false;
     if (this.killInfo.accident) { this.hud.stamp('OOPSIE!', 'oops', 2.6); audio.play('kazoo'); audio.play('drumroll', { vol: 0.5 }); }
     else { this.hud.stamp(this.killInfo.cause === 'sniper' ? 'SNIPED!' : 'SLOPPY!', 'sloppy', 2.2); audio.play('cymbal'); }
@@ -546,6 +546,7 @@ export class Game {
     if (k.t > 1.2 && !k.photo) { k.photo = true; this.takePhoto(true, this.killInfo.name); if (this.killInfo.accident) this.hud.card(`<div class="c-kicker">ACCIDENT</div><div class="c-title">${this.killInfo.name}</div>`, 'oops', 2.6); }
     if (k.t > 3.4) {
       this.killcam = null; this.timeScale = 1; this.player.frozen = false; this.vmScene.visible = true;
+      this.hud.root.classList.remove('killcam');
       this.renderer.grade.uSat.value = this.env.sat;
       this.hud.toast(this.M.exitText || 'Target down! Get to the exit.', 'good', 4);
       if (this.exitMarker) this.exitMarker.always = true;

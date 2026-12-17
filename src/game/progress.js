@@ -83,7 +83,7 @@ export class Save {
   save() {
     try {
       let s = JSON.stringify(this.d);
-      while (s.length > 900000 && this.d.album.length > 4) { this.d.album.shift(); s = JSON.stringify(this.d); }
+      while (s.length > 600000 && this.d.album.length > 4) /* CrazyGames data module: 1 MB per player */ { this.d.album.shift(); s = JSON.stringify(this.d); }
       SDK.setItem(KEY, s);
     } catch (e) { console.warn('save failed', e); }
   }

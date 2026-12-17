@@ -43,7 +43,7 @@ export class HUD {
     for (const b of this.bubbles.values()) b.el.remove(); this.bubbles.clear();
     for (const m of this.markers) m.el.remove(); this.markers = [];
     for (const c of this.clues.values()) c.remove(); this.clues.clear(); this.wp.className = 'waypoint';
-    this.targetTag(null);
+    this.targetTag(null); this.root.classList.remove('killcam');
     this.subs.innerHTML = ''; this.toasts.innerHTML = ''; this.stampEl.className = 'stamp'; this.cardEl.className = 'card'; this.hintEl.className = 'hint';
   }
 
@@ -80,7 +80,9 @@ export class HUD {
     while (this.toasts.children.length > 3) this.toasts.firstChild.remove();
   }
   subtitle(name, text, dur, important) {
-    const s = el('div', 'sub' + (important ? ' imp' : ''), this.subs, `<b>${name}:</b> ${text}`);
+    const html = `<b>${name}:</b> ${text}`;
+    for (const c of this.subs.children) if (!c.classList.contains('out') && c.innerHTML === html) return; // two guests gasping the same line
+    const s = el('div', 'sub' + (important ? ' imp' : ''), this.subs, html);
     setTimeout(() => { s.classList.add('out'); setTimeout(() => s.remove(), 300); }, dur * 1000 + 300);
     while (this.subs.children.length > 2) this.subs.firstChild.remove();
   }

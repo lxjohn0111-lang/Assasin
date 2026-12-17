@@ -6,6 +6,21 @@ let manifest = null, bin = null;
 export function getManifest() { return manifest; }
 
 export async function loadSculpts(onProgress) {
+  // single-file build: manifest + gzipped mesh bytes are embedded in index.html
+  const embM = document.getElementById('sculpt-manifest'), embB = document.getElementById('sculpt-bin');
+  if (embM && embB) {
+    manifest = JSON.parse(embM.textContent);
+    const str = atob(embB.textContent.trim());
+    embM.remove(); embB.remove(); // free the text copies
+    const gz = new Uint8Array(str.length); for (let i = 0; i < str.length; i++) gz[i] = str.charCodeAt(i);
+    onProgress && onProgress(0.25);
+    const reader = new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+    const bytes = new Uint8Array(manifest.binBytes); let got = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; bytes.set(value, got); got += value.length; onProgress && onProgress(0.25 + 0.75 * got / bytes.length); }
+    bin = bytes.buffer;
+    onProgress && onProgress(1);
+    return;
+  }
   const base = './assets/';
   const jr = await fetch(base + 'sculpts.json');
   manifest = await jr.json();

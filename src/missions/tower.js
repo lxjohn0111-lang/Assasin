@@ -590,7 +590,7 @@ export default {
       let t = 0, v = 0;
       g.fx.push((dt) => {
         t += dt; v += (t < 1 ? 6 : 22) * dt;
-        if (t > 1.1 && !T.dead) { T.killcamDist = 10; T.kill('rocket', null, { noRagdoll: true }); }
+        if (t > 1.1 && !T.dead) { T.killcamDist = 16; T.killcamAng = -0.35; T.kill('rocket', null, { noRagdoll: true }); } // wide, clear of the gantry
         P_.rk.position.y += v * dt; P_.rk.rotation.z = Math.sin(t * 7) * 0.04 * Math.min(1, t);
         P_.flame.scale.set(1 + Math.sin(t * 40) * 0.1, 1 + Math.sin(t * 33) * 0.2 + t * 0.15, 1 + Math.sin(t * 40) * 0.1);
         T.pos.set(P_.rk.position.x, P_.rk.position.y + 5, P_.rk.position.z);
