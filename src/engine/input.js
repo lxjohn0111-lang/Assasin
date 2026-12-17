@@ -18,25 +18,35 @@ export class Input {
     window.addEventListener('blur', () => { this.keys.clear(); this.mouse.down = [false, false, false]; });
     canvas.addEventListener('mousedown', (e) => {
       if (this.touch.enabled) return;
-      if (this.wantLock && !this.locked) { this.requestLock(); return; }
-      this.mouse.down[e.button] = true; this.mouse.clicked[e.button] = true;
+      if (this.wantLock && !this.locked && !this.lockFailed) { this.requestLock(); return; }
+      this.mouse.down[e.button] = true;
+      // no pointer lock available (e.g. a sandboxed frame): drag to look, a short click still acts
+      if (this.wantLock && !this.locked && this.lockFailed) this._drag = { b: e.button, d: 0 };
+      else this.mouse.clicked[e.button] = true;
     });
-    window.addEventListener('mouseup', (e) => { this.mouse.down[e.button] = false; });
+    window.addEventListener('mouseup', (e) => {
+      this.mouse.down[e.button] = false;
+      if (this._drag && this._drag.b === e.button) { if (this._drag.d < 8) this.mouse.clicked[e.button] = true; this._drag = null; }
+    });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('mousemove', (e) => {
       if (this.locked) { this.mouse.dx += e.movementX || 0; this.mouse.dy += e.movementY || 0; }
+      else if (this._drag) { const x = e.movementX || 0, y = e.movementY || 0; this._drag.d += Math.abs(x) + Math.abs(y); this.mouse.dx += x * 1.5; this.mouse.dy += y * 1.5; }
     });
     window.addEventListener('wheel', (e) => { this.mouse.wheel += Math.sign(e.deltaY); }, { passive: true });
     document.addEventListener('pointerlockchange', () => {
-      this.locked = document.pointerLockElement === canvas;
+      this.locked = document.pointerLockElement === canvas; if (this.locked) this.everLocked = true;
       this.onLockChange && this.onLockChange(this.locked);
     });
-    document.addEventListener('pointerlockerror', () => { this.locked = false; });
+    document.addEventListener('pointerlockerror', () => { this.locked = false; this._lockFail(); });
   }
   requestLock() {
-    if (this.touch.enabled) return;
-    try { const p = this.canvas.requestPointerLock({ unadjustedMovement: true }); if (p && p.catch) p.catch(() => { try { this.canvas.requestPointerLock(); } catch (e) { /* ignore */ } }); } catch (e) { try { this.canvas.requestPointerLock(); } catch (e2) { /* ignore */ } }
+    if (this.touch.enabled || this.lockFailed) return;
+    if (!this.canvas.requestPointerLock) { this._lockFail(); return; }
+    const plain = () => { try { const q = this.canvas.requestPointerLock(); if (q && q.catch) q.catch(() => this._lockFail()); } catch (e2) { this._lockFail(); } };
+    try { const p = this.canvas.requestPointerLock({ unadjustedMovement: true }); if (p && p.catch) p.catch(plain); } catch (e) { plain(); }
   }
+  _lockFail() { if (this.lockFailed || this.everLocked) return; this.lockFailed = true; this.onLockFail && this.onLockFail(); } // a refusal after a working lock is transient (e.g. re-lock cooldown)
   exitLock() { if (document.pointerLockElement) document.exitPointerLock(); }
   down(...codes) { return this.enabled && codes.some(c => this.keys.has(c) || this.touch.buttons[c]); }
   hit(...codes) { return this.enabled && codes.some(c => this.pressed.has(c) || this.touch.buttons[c + '_hit']); }

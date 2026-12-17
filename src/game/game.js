@@ -47,6 +47,7 @@ export class Game {
     this.input.onLockChange = (locked) => {
       if (this.mode === 'mission' && !locked && !this.mobile && !this.killcam && !this.ending) this.pause(true);
     };
+    this.input.onLockFail = () => { if (this.mode === 'mission' && !this.mobile) this.hud.hint('Drag with the mouse to look around · click to act', 7); };
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.mode === 'mission' && !this.paused) this.pause(true); });
   }
 

@@ -9,16 +9,24 @@ export async function loadSculpts(onProgress) {
   const base = './assets/';
   const jr = await fetch(base + 'sculpts.json');
   manifest = await jr.json();
-  const r = await fetch(base + 'sculpts.bin');
-  const total = +r.headers.get('content-length') || 0;
+  // hosts that refuse .bin files get the same bytes as base64 text (manifest.binFile / binEncoding)
+  const b64 = manifest.binEncoding === 'base64';
+  const r = await fetch(base + (manifest.binFile || 'sculpts.bin'));
+  const total = (b64 && manifest.binBytes ? Math.ceil(manifest.binBytes / 3) * 4 : 0) || +r.headers.get('content-length') || 0;
+  let bytes;
   if (r.body && total && onProgress) {
     const reader = r.body.getReader(); const parts = []; let got = 0;
-    for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; onProgress(got / total); }
-    const all = new Uint8Array(got); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
-    bin = all.buffer;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; onProgress(Math.min(1, got / total)); }
+    bytes = new Uint8Array(got); let o = 0; for (const p of parts) { bytes.set(p, o); o += p.length; }
   } else {
-    bin = await r.arrayBuffer();
+    bytes = new Uint8Array(await r.arrayBuffer());
   }
+  if (b64) {
+    const str = atob(new TextDecoder().decode(bytes).trim());
+    const out = new Uint8Array(str.length); for (let i = 0; i < str.length; i++) out[i] = str.charCodeAt(i);
+    bytes = out;
+  }
+  bin = bytes.buffer;
   onProgress && onProgress(1);
 }
 
