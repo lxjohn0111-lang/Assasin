@@ -1,2 +1,3 @@
 import manor from './manor.js';
-export const MISSIONS = { manor };
+import yacht from './yacht.js';
+export const MISSIONS = { manor, yacht };

@@ -1,5 +1,14 @@
 // Fully procedural audio: original spy-jazz soundtrack with intensity layers,
 // slapstick SFX and gibberish character voices. Zero audio files.
+// per-contract music: chord progression (root, voicing), comping hits, melody, tempo, colour
+const TRACKS = {
+  mission: { bpm: 112, comp: [2, 7, 14], prog: [[38, [53, 57, 60, 64]], [43, [53, 57, 59, 64]], [36, [52, 55, 59, 62]], [45, [55, 61, 64, 67]]], mel: [74, -1, -1, 77, -1, 76, -1, 74, 72, -1, 69, -1, -1, 72, -1, -1] },
+  hq: { bpm: 96, comp: [0, 6, 11], prog: [[41, [53, 57, 60, 64]], [40, [52, 55, 59, 62]], [38, [50, 53, 57, 60]], [43, [55, 59, 62, 65]]], mel: [72, -1, 69, -1, 67, -1, -1, 64, 65, -1, 67, -1, -1, -1, 60, -1] },
+  yacht: { bpm: 120, synth: true, comp: [3, 6, 11, 14], prog: [[45, [57, 60, 64, 67]], [41, [53, 57, 60, 64]], [38, [50, 53, 57, 60]], [40, [52, 56, 59, 62]]], mel: [69, -1, 72, -1, 76, -1, 74, 72, -1, 69, -1, 67, 69, -1, -1, -1] },
+  chalet: { bpm: 100, bells: true, comp: [0, 4, 8, 12], prog: [[36, [52, 55, 59, 64]], [45, [57, 60, 64, 67]], [41, [53, 57, 60, 64]], [43, [55, 59, 62, 65]]], mel: [76, -1, 79, -1, -1, 76, 74, -1, 72, -1, 74, -1, 76, -1, -1, -1] },
+  tower: { bpm: 116, synth: true, comp: [2, 7, 10, 14], prog: [[46, [58, 62, 65, 69]], [48, [55, 60, 64, 67]], [45, [57, 60, 64, 67]], [38, [53, 57, 60, 62]]], mel: [74, -1, -1, 72, 74, -1, 77, -1, 76, -1, 72, -1, 69, -1, 72, -1] },
+};
+
 export class Audio {
   constructor() {
     this.ctx = null; this.enabled = true; this.muted = false; this.sdkMuted = false;
@@ -219,7 +228,7 @@ export class Audio {
   setIntensity(i) { this.targetIntensity = i; }
   _sched() {
     if (!this.track || !this.ctx) return;
-    const bpm = this.track === 'hq' ? 96 : (this.track === 'results' ? 104 : 112 + this.intensity * 14);
+    const bpm = this.track === 'hq' ? 96 : (this.track === 'results' ? 104 : (TRACKS[this.track] || TRACKS.mission).bpm + this.intensity * 14);
     const s16 = 60 / bpm / 4;
     while (this.nextTime < this.t + 0.12) {
       this.intensity += (this.targetIntensity - this.intensity) * 0.02;
@@ -233,8 +242,8 @@ export class Audio {
     const M = this.music; const I = this.intensity; const tr = this.track;
     const bar = Math.floor(step / 16), b16 = step % 16;
     // progression: Dm9 | G13 | Cmaj9 | A7#9  (mission)  /  Fmaj7 | Em7 | Dm7 | G7  (hq)
-    const prog = tr === 'hq' ? [[41, [53, 57, 60, 64]], [40, [52, 55, 59, 62]], [38, [50, 53, 57, 60]], [43, [55, 59, 62, 65]]]
-      : [[38, [53, 57, 60, 64]], [43, [53, 57, 59, 64]], [36, [52, 55, 59, 62]], [45, [55, 61, 64, 67]]];
+    const TR = TRACKS[tr] || TRACKS.mission;
+    const prog = TR.prog;
     const [root, chord] = prog[bar];
     const mf = (n) => 440 * Math.pow(2, (n - 69) / 12);
     // walking bass on quarter notes
@@ -250,11 +259,12 @@ export class Audio {
     if (b16 === 4 || b16 === 12) this.noise(t, 0.16, 0.06 + I * 0.08, M, { type: 'bandpass', f: 1800, q: 0.7 });
     if (b16 === 0 || (I > 0.4 && b16 === 10) || (I > 1.2 && b16 % 4 === 0)) this.osc('sine', 110, t, 0.18, 0.35 + I * 0.1, M, { to: 45 });
     // comping chords (vibraphone / rhodes)
-    const comp = tr === 'hq' ? [0, 6, 11] : [2, 7, 14];
+    const comp = TR.comp;
     if (comp.includes(b16)) chord.forEach((n, i) => this.osc('sine', mf(n), t + i * 0.006, s16 * 5, 0.05, M, { a: 0.01, vib: 5, vibAmt: 2, rev: true }));
     // melody: sparse vibes motif, more notes with intensity
-    const mel = tr === 'hq' ? [72, -1, 69, -1, 67, -1, -1, 64, 65, -1, 67, -1, -1, -1, 60, -1]
-      : [74, -1, -1, 77, -1, 76, -1, 74, 72, -1, 69, -1, -1, 72, -1, -1];
+    const mel = TR.mel;
+    if (TR.bells && b16 % 2 === 0) this.noise(t, 0.05, 0.02 + I * 0.01, M, { type: 'bandpass', f: 9000, q: 3 });
+    if (TR.synth && b16 % 2 === 1) this.osc('sawtooth', mf(chord[(b16 >> 1) % 4] + 12), t, s16 * 0.7, 0.018, M, { lp: 1400 + I * 800, a: 0.004 });
     const mn = mel[b16];
     if (mn > 0 && (bar % 2 === 0 || I > 0.3)) {
       const off = bar === 3 ? -1 : (bar === 1 ? 2 : 0);

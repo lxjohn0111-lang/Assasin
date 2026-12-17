@@ -24,7 +24,7 @@ export function securityCameras(g, defs, o = {}) {
     const len = d.range || 9;
     const coneG = new THREE.ConeGeometry(Math.tan(0.45) * len, len, 20, 1, true);
     coneG.translate(0, -len / 2, 0); coneG.rotateX(-Math.PI / 2);
-    const coneM = new THREE.MeshBasicMaterial({ color: '#5dff8a', transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide });
+    const coneM = new THREE.MeshBasicMaterial({ color: '#5dff8a', transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide });
     const cone = new THREE.Mesh(coneG, coneM); cone.position.z = 0.2; cone.rotation.x = 0; head.add(cone);
     const c = { obj: cam, head, cone, coneM, base: d.yaw, sweep: d.sweep ?? 0.7, pitch: d.pitch ?? 0.5, t: Math.random() * 6, susp: 0, range: len, led: cam.userData.led, name: d.name || 'Camera' };
     head.rotation.set(c.pitch, c.base, 0);
@@ -223,3 +223,78 @@ export function windowGlass(g, axis, c, at, w, sill = 0.9, top = 2.6) {
   else L.addBox(c - 0.1, sill, at - w / 2, c + 0.1, top, at + w / 2, { sight: false });
 }
 export function conversation(lines, o = {}) { return Object.assign({ lines, range: o.range || 9 }, o); }
+
+// ---------------------------------------------------------------- railings along a polyline (chrome posts + handrails), with gaps
+// pts: [[x,z],...]  o: { y, h, gaps: [[x0,z0,x1,z1]], mat, closed, collide }
+export function railing(g, pts, o = {}) {
+  const L = g.level, y = o.y || 0, h = o.h ?? 1.05, m = mat(o.mat || 'chrome');
+  const segs = [];
+  const N = o.closed ? pts.length : pts.length - 1;
+  for (let i = 0; i < N; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]); const n = Math.max(1, Math.ceil(len / 0.6));
+    for (let k = 0; k < n; k++) {
+      const p = [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], q = [a[0] + (b[0] - a[0]) * (k + 1) / n, a[1] + (b[1] - a[1]) * (k + 1) / n];
+      const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
+      if ((o.gaps || []).some(r => mx > r[0] && mx < r[2] && mz > r[1] && mz < r[3])) { segs.push(null); continue; }
+      segs.push([p, q]);
+    }
+  }
+  // group consecutive segments into runs → tubes
+  const runs = []; let cur = null;
+  for (const s of segs) { if (!s) { cur = null; continue; } if (!cur) { cur = [s[0]]; runs.push(cur); } cur.push(s[1]); }
+  const grp = new THREE.Group();
+  for (const r of runs) {
+    for (const hy of [h, h * 0.5]) {
+      const curve = new THREE.CurvePath();
+      for (let i = 0; i < r.length - 1; i++) curve.add(new THREE.LineCurve3(new THREE.Vector3(r[i][0], y + hy, r[i][1]), new THREE.Vector3(r[i + 1][0], y + hy, r[i + 1][1])));
+      grp.add(P.M(new THREE.TubeGeometry(curve, Math.max(2, (r.length - 1) * 2), hy === h ? 0.035 : 0.014, 6, false), m, 0, 0, 0, { cast: hy === h }));
+    }
+    let acc = 0;
+    for (let i = 0; i < r.length; i++) {
+      if (i > 0) acc += Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]);
+      if (i === 0 || i === r.length - 1 || acc > 1.15) { acc = 0; grp.add(P.M(new THREE.CylinderGeometry(0.025, 0.03, h, 8), m, r[i][0], y + h / 2, r[i][1])); }
+    }
+  }
+  L.static.add(grp);
+  if (o.collide !== false) for (const s of segs) if (s) {
+    const [p, q] = s;
+    L.addBox(Math.min(p[0], q[0]) - 0.08, y, Math.min(p[1], q[1]) - 0.08, Math.max(p[0], q[0]) + 0.08, y + h + 0.05, Math.max(p[1], q[1]) + 0.08, { sight: false });
+  }
+  return grp;
+}
+
+// lit city skyline across the water (night) — one merged instanced block set
+export function skyline(g, o = {}) {
+  const z = o.z ?? -110, x0 = o.x0 ?? -160, x1 = o.x1 ?? 160, seed = o.seed || 7;
+  let s = seed; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128; const cx = c.getContext('2d');
+  cx.fillStyle = o.wall || '#1b2440'; cx.fillRect(0, 0, 64, 128);
+  for (let y = 4; y < 124; y += 8) for (let x = 4; x < 60; x += 8) { const lit = r() < 0.42; cx.fillStyle = lit ? ['#ffe2a0', '#ffd27a', '#bfe6ff', '#fff4d8'][Math.floor(r() * 4)] : '#26304f'; cx.fillRect(x, y, 5, 5); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: o.glow ?? 0.9, roughness: 0.9, fog: true });
+  const grp = new THREE.Group();
+  for (let x = x0; x < x1;) {
+    const w = 8 + r() * 14, hgt = 12 + r() * (o.tall || 46), d = 8 + r() * 8;
+    const geo = new THREE.BoxGeometry(w, hgt, d);
+    const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / 8, uv.getY(i) * hgt / 16);
+    const b = new THREE.Mesh(geo, m); b.position.set(x + w / 2, hgt / 2 - 2, z - r() * 30); grp.add(b);
+    if (r() < 0.25) { const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 6, 5), mat('emissive', { color: '#ff4040', i: 3 })); ant.position.set(x + w / 2, hgt + 1, b.position.z); grp.add(ant); }
+    x += w + 1 + r() * 3;
+  }
+  grp.traverse(o2 => { o2.userData.noMerge = true; });
+  g.level.root.add(grp);
+  return grp;
+}
+
+// festoon string lights between points: emissive bulbs on a sagging wire
+export function stringLights(g, a, b, o = {}) {
+  const n = o.n || Math.max(4, Math.round(a.distanceTo(b) / 0.6)), sag = o.sag ?? 0.5;
+  const cols = o.colors || ['#fff1c8', '#ffd27a', '#ff9a8a', '#a8e6ff'];
+  const pts = []; for (let i = 0; i <= n; i++) { const t = i / n; const p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * sag; pts.push(p); }
+  const grp = new THREE.Group();
+  grp.add(P.M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, 0.008, 4, false), mat('black'), 0, 0, 0, { cast: false }));
+  pts.forEach((p, i) => { if (i === 0 || i === n) return; grp.add(P.M(new THREE.SphereGeometry(0.045, 8, 6), mat('emissive', { color: cols[i % cols.length], i: 3.2 }), p.x, p.y - 0.05, p.z, { cast: false })); });
+  g.level.static.add(grp);
+  return grp;
+}

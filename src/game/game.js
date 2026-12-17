@@ -97,7 +97,7 @@ export class Game {
     this.security = 0; this.alarms = 0; this.spotted = false; this.bodiesFound = 0; this.kos = 0; this.collateral = 0; this.confiscated = 0;
     this.targets = []; this.targetDown = false; this.ending = false; this.killcam = null; this.result = null;
     this.missionT = 0; this.usedDisguises = new Set(['agent']); this.oppsDone = new Set(); this.events = [];
-    this.waterLevelAt = null; this.stepSound = 'step';
+    this.waterLevelAt = null; this.stepSound = 'step'; this._waterMats = null; this.fx = [];
     this.player = new Player(this, { outfit: { palette: (OUTFITS.find(x => x.id === this.save.d.outfit) || OUTFITS[0]).palette, hat: this.save.d.hat } });
     this.player.sens = this.save.d.settings.sens; this.input.invertY = this.save.d.settings.invert; this.fovBase = this.save.d.settings.fov || 72;
     // mission content
